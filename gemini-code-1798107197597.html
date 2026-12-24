@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Address Label Generator - Case Factory India</title>
+    <!-- Tailwind CSS for modern UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* PRINT SPECIFIC STYLES - Exact A4 layout */
+        @media print {
+            /* Hide UI elements */
+            body {
+                background: #fff !important;
+                color: #000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-container {
+                display: block !important;
+                width: 210mm !important;
+                height: 297mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-sizing: border-box !important;
+                page-break-after: always !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+            .label-page {
+                width: 210mm !important;
+                height: 297mm !important;
+                display: grid !important;
+                grid-template-rows: repeat(4, 1fr) !important;
+                page-break-inside: avoid !important;
+                page-break-after: always !important;
+                box-sizing: border-box !important;
+                padding: 4mm !important;
+            }
+            .label-card {
+                border: 2px solid #000 !important;
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+                height: 70mm !important; /* ~280mm total for 4 cards + margins */
+                margin-bottom: 2mm !important;
+                box-sizing: border-box !important;
+            }
+            .label-card:last-child {
+                margin-bottom: 0 !important;
+            }
+            .from-section {
+                border-right: 2px solid #000 !important;
+                padding: 10px !important;
+                font-family: Arial, sans-serif !important;
+            }
+            .to-section {
+                padding: 10px !important;
+                font-family: Arial, sans-serif !important;
+            }
+            .section-title {
+                font-size: 16pt !important;
+                font-weight: bold !important;
+                text-transform: uppercase !important;
+                border-bottom: 1.5px solid #000 !important;
+                padding-bottom: 4px !important;
+                margin-bottom: 8px !important;
+                display: block !important;
+            }
+        }
+
+        /* Screen Preview styles */
+        .preview-a4 {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            border: 1px solid #ddd;
+            margin: 0 auto;
+            padding: 8mm;
+            box-sizing: border-box;
+        }
+        .preview-card {
+            border: 2px solid #111;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 66mm;
+            margin-bottom: 3mm;
+            box-sizing: border-box;
+        }
+        .preview-card:last-child {
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen pb-12">
+
+    <!-- Navbar / Header -->
+    <header class="bg-indigo-700 text-white shadow-md py-4 px-6 no-print">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-white text-indigo-700 p-2 rounded-lg font-bold text-xl">
+                    <i class="fa-solid fa-print"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold tracking-tight">Case Factory India - Label Maker</h1>
+                    <p class="text-xs text-indigo-200">A4 Address Label Generator (4 Labels per Page)</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="window.print()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 px-6 rounded-lg shadow transition flex items-center gap-2">
+                    <i class="fa-solid fa-print text-lg"></i> PRINT / SAVE PDF
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
+        
+        <!-- Left Side: Input & Settings (5 columns) -->
+        <section class="lg:col-span-5 space-y-6">
+            
+            <!-- Default FROM Address Editor -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="font-bold text-slate-700 flex items-center gap-2">
+                        <i class="fa-solid fa-store text-indigo-600"></i> FROM (Default Address)
+                    </h2>
+                    <span class="text-xs bg-indigo-50 text-indigo-600 px-2 py-1 rounded font-medium">Auto-saved</span>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500 uppercase">Shop Name</label>
+                        <input type="text" id="from-name" oninput="updateFromAddress()" class="w-full mt-1 p-2 border border-slate-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none font-semibold">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500 uppercase">Shop Address</label>
+                        <textarea id="from-addr" rows="3" oninput="updateFromAddress()" class="w-full mt-1 p-2 border border-slate-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500 uppercase">Phone Number</label>
+                        <input type="text" id="from-phone" oninput="updateFromAddress()" class="w-full mt-1 p-2 border border-slate-300 rounded text-sm focus:ring-2 focus:ring-indigo-500 outline-none font-medium">
+                    </div>
+                </div>
+            </div>
+
+            <!-- WhatsApp Paste Input -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h2 class="font-bold text-slate-700 flex items-center gap-2 mb-2">
+                    <i class="fa-brands fa-whatsapp text-emerald-600 text-lg"></i> Paste WhatsApp Address Here
+                </h2>
+                <p class="text-xs text-slate-500 mb-3">
+                    WhatsApp la irunthu copy panna raw address-a inga paste panni "Add Label" kudunga:
+                </p>
+                <textarea id="raw-input" rows="5" placeholder="Example:&#10;Karthick Kumar&#10;No 24, Gandhi Street,&#10;T Nagar, Chennai - 600017&#10;Phone: 9876543210" class="w-full p-3 border border-slate-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none bg-slate-50"></textarea>
+                
+                <div class="flex gap-2 mt-3">
+                    <button onclick="parseAndAddAddress()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Add Address Label
+                    </button>
+                    <button onclick="clearInput()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium py-2.5 px-3 rounded-lg text-sm transition" title="Clear Text">
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Manage Added Addresses -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="font-bold text-slate-700 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-slate-600"></i> Added Addresses (<span id="address-count">0</span>)
+                    </h2>
+                    <button onclick="clearAllLabels()" class="text-xs text-rose-600 hover:underline font-medium">
+                        Clear All
+                    </button>
+                </div>
+                
+                <div id="labels-list" class="space-y-3 max-h-[350px] overflow-y-auto pr-1">
+                    <p class="text-sm text-slate-400 text-center py-6">No labels added yet. Paste a WhatsApp address above!</p>
+                </div>
+
+                <div class="mt-4 p-3 bg-indigo-50 border border-indigo-100 rounded-lg text-xs text-indigo-700 flex items-start gap-2">
+                    <i class="fa-solid fa-circle-info mt-0.5"></i>
+                    <div>
+                        <strong>Tip:</strong> 1 full A4 page fits exactly 4 labels. 
+                        Neenga evlo address venalum add panlam, automatic-a pages aagi print aagum!
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Side: A4 Live Preview (7 columns) -->
+        <section class="lg:col-span-7 space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-slate-700 uppercase tracking-wider text-xs">Live A4 Sheet Preview (Print Look)</h3>
+                <span class="text-xs text-slate-500 flex items-center gap-1">
+                    <i class="fa-regular fa-file-pdf"></i> Exact A4 aspect ratio (4 labels per sheet)
+                </span>
+            </div>
+
+            <!-- Screen View Container -->
+            <div class="overflow-x-auto p-1 bg-slate-200 rounded-xl border border-slate-300">
+                <div id="preview-pages-container" class="space-y-6">
+                    <!-- Dynamic preview pages generated here -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- PRINT ONLY CONTAINER (Hidden on screen) -->
+    <div id="print-area" class="hidden print:block">
+        <!-- Exact A4 print pages populated by JavaScript -->
+    </div>
+
+    <!-- JavaScript logic -->
+    <script>
+        // Default / Saved FROM Address
+        const defaultFrom = {
+            name: "CASE FACTORY INDIA",
+            address: "Shop No - 05,\nNo - 62/30 MG Road, Adyar,\nChennai - 600020",
+            phone: "8056268891"
+        };
+
+        // Load saved From address or use default
+        let fromAddress = JSON.parse(localStorage.getItem('cf_from_address')) || defaultFrom;
+
+        // Active TO Addresses
+        let labels = [
+            { name: "Sample Customer", address: "Door No 45, 2nd Main Road,\nAnna Nagar,\nChennai - 600040", phone: "9840123456" },
+            { name: "Ramesh Kumar", address: "62, South Car Street,\nOpp. Gandhi Statue,\nMadurai - 625001", phone: "9123456789" },
+            { name: "Suresh P", address: "Flat 3B, Sunshine Apartments,\nCross Road, Ram Nagar,\nCoimbatore - 641009", phone: "8877665544" },
+            { name: "Anitha Selvam", address: "No 12/4, Pillayar Kovil Street,\nKattur,\nTrichy - 620019", phone: "7010203040" }
+        ];
+
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('from-name').value = fromAddress.name;
+            document.getElementById('from-addr').value = fromAddress.address;
+            document.getElementById('from-phone').value = fromAddress.phone;
+            renderAll();
+        });
+
+        // Update FROM address and save to localStorage
+        function updateFromAddress() {
+            fromAddress.name = document.getElementById('from-name').value;
+            fromAddress.address = document.getElementById('from-addr').value;
+            fromAddress.phone = document.getElementById('from-phone').value;
+            localStorage.setItem('cf_from_address', JSON.stringify(fromAddress));
+            renderAll();
+        }
+
+        // WhatsApp Address Smart Parser
+        function parseAndAddAddress() {
+            const rawText = document.getElementById('raw-input').value.trim();
+            if (!rawText) return;
+
+            let lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            
+            let name = "";
+            let phone = "";
+            let addressLines = [];
+
+            // Pattern for common phone indicators
+            const phoneRegex = /(?:phone|ph|mob|mobile|contact|tel|no|num|cell)?[:\s-]*(\+?91[\s-]*)?([6-9]\d{9}|[6-9]\d{2}[\s-]\d{3}[\s-]\d{4})/i;
+
+            for (let line of lines) {
+                // Skip lines like "To:", "Address:", "Ship To:", etc. if they are just headers
+                if (/^(to|ship to|delivery to|address|delivery address)[:\s]*$/i.test(line)) {
+                    continue;
+                }
+
+                // Check for phone number
+                let phoneMatch = line.match(phoneRegex);
+                if (phoneMatch) {
+                    phone = phoneMatch[0].replace(/(phone|ph|mob|mobile|contact|tel|no|num|cell)[:\s-]*/i, '').trim();
+                    // Remove matched phone from line if there's other text, or just keep phone
+                    let remaining = line.replace(phoneMatch[0], '').trim().replace(/^[,:-]+|[,:-]+$/g, '');
+                    if (remaining.length > 3 && !name) {
+                        name = remaining;
+                    }
+                    continue;
+                }
+
+                addressLines.push(line);
+            }
+
+            // Guess Name: Usually first line if not phone
+            if (addressLines.length > 0) {
+                // If the first line doesn't look like an address (has no house number, street, door, etc.)
+                let firstLine = addressLines[0];
+                if (!/\b(no|door|plot|street|st|rd|nagar|floor|apt|flat|h\.no|#|house|shop|room)\b/i.test(firstLine) && firstLine.split(/\s+/).length <= 4) {
+                    name = addressLines.shift();
+                } else {
+                    name = "Customer / To";
+                }
+            }
+
+            // Clean up name
+            name = name.replace(/^(to|name)[:\s-]*/i, '').trim() || "Customer Name";
+            
+            // Rejoin remaining as address
+            let address = addressLines.join('\n').replace(/^(address)[:\s-]*/i, '').trim();
+
+            labels.push({ name, address, phone });
+            document.getElementById('raw-input').value = "";
+            renderAll();
+        }
+
+        function clearInput() {
+            document.getElementById('raw-input').value = "";
+        }
+
+        function deleteLabel(index) {
+            labels.splice(index, 1);
+            renderAll();
+        }
+
+        function updateLabel(index, field, value) {
+            labels[index][field] = value;
+            renderAll(false); // render without re-focusing inputs
+        }
+
+        function clearAllLabels() {
+            if (confirm("Kandipa ella address-ayum delete pannanuma?")) {
+                labels = [];
+                renderAll();
+            }
+        }
+
+        // Render everything to Screen Preview and Print Area
+        function renderAll(rebuildList = true) {
+            document.getElementById('address-count').textContent = labels.length;
+
+            // 1. Render Left Sidebar List
+            if (rebuildList) {
+                const listContainer = document.getElementById('labels-list');
+                if (labels.length === 0) {
+                    listContainer.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">No labels added yet. Paste a WhatsApp address above!</p>`;
+                } else {
+                    listContainer.innerHTML = labels.map((lbl, idx) => `
+                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-2 relative hover:border-indigo-300 transition">
+                            <div class="flex justify-between items-center font-semibold text-slate-700">
+                                <span>Label #${idx + 1}</span>
+                                <button onclick="deleteLabel(${idx})" class="text-rose-500 hover:text-rose-700" title="Delete">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-1 gap-1.5">
+                                <input type="text" value="${escapeHtml(lbl.name)}" placeholder="Name" oninput="updateLabel(${idx}, 'name', this.value)" class="w-full p-1.5 border border-slate-300 rounded font-bold text-slate-800">
+                                <textarea rows="2" placeholder="Address" oninput="updateLabel(${idx}, 'address', this.value)" class="w-full p-1.5 border border-slate-300 rounded">${escapeHtml(lbl.address)}</textarea>
+                                <input type="text" value="${escapeHtml(lbl.phone)}" placeholder="Phone No" oninput="updateLabel(${idx}, 'phone', this.value)" class="w-full p-1.5 border border-slate-300 rounded font-medium">
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            // 2. Render Screen Preview & Print Area
+            const previewContainer = document.getElementById('preview-pages-container');
+            const printContainer = document.getElementById('print-area');
+
+            previewContainer.innerHTML = '';
+            printContainer.innerHTML = '';
+
+            // Group labels into batches of 4 for A4 pages
+            const itemsPerPage = 4;
+            const totalPages = Math.max(1, Math.ceil(labels.length / itemsPerPage));
+
+            for (let pageNum = 0; pageNum < totalPages; pageNum++) {
+                const pageLabels = labels.slice(pageNum * itemsPerPage, (pageNum + 1) * itemsPerPage);
+                
+                // Create placeholders if page has fewer than 4 labels
+                while (pageLabels.length < 4) {
+                    pageLabels.push({ name: "", address: "", phone: "", isPlaceholder: true });
+                }
+
+                // Generate HTML for 1 Page (4 cards)
+                let pageHtml = `<div class="label-page">`;
+                pageLabels.forEach((lbl) => {
+                    if (lbl.isPlaceholder) {
+                        pageHtml += `
+                            <div class="label-card" style="border: 2px dashed #ccc !important; opacity: 0.3;">
+                                <div class="from-section" style="border-right: 2px dashed #ccc !important;">
+                                    <span class="section-title">FROM:</span>
+                                    <div style="font-weight: bold; font-size: 13pt;">${escapeHtml(fromAddress.name)}</div>
+                                    <div style="font-size: 11pt; white-space: pre-line; margin-top: 4px;">${escapeHtml(fromAddress.address)}</div>
+                                    <div style="font-weight: bold; font-size: 11pt; margin-top: 8px;">Phone No: ${escapeHtml(fromAddress.phone)}</div>
+                                </div>
+                                <div class="to-section">
+                                    <span class="section-title">TO:</span>
+                                    <div style="font-style: italic; color: #888;">Empty Slot (Add address)</div>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        pageHtml += `
+                            <div class="label-card">
+                                <div class="from-section">
+                                    <span class="section-title">FROM:</span>
+                                    <div style="font-weight: bold; font-size: 13pt; text-transform: uppercase;">${escapeHtml(fromAddress.name)}</div>
+                                    <div style="font-size: 11pt; white-space: pre-line; margin-top: 4px; line-height: 1.3;">${escapeHtml(fromAddress.address)}</div>
+                                    <div style="font-weight: bold; font-size: 11pt; margin-top: 8px;">Phone No: ${escapeHtml(fromAddress.phone)}</div>
+                                </div>
+                                <div class="to-section">
+                                    <span class="section-title">TO:</span>
+                                    <div style="font-weight: bold; font-size: 14pt; text-transform: uppercase; margin-bottom: 4px;">${escapeHtml(lbl.name)}</div>
+                                    <div style="font-size: 11pt; white-space: pre-line; line-height: 1.3; min-height: 48px;">${escapeHtml(lbl.address)}</div>
+                                    <div style="font-weight: bold; font-size: 12pt; margin-top: 8px; border-top: 1px dashed #555; padding-top: 4px;">PHONE: ${escapeHtml(lbl.phone)}</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+                pageHtml += `</div>`;
+
+                // Add to Print area
+                printContainer.innerHTML += pageHtml;
+
+                // Add to Screen Preview with page wrapper
+                const previewPage = document.createElement('div');
+                previewPage.className = 'preview-a4 relative';
+                previewPage.innerHTML = `
+                    <div class="absolute -top-3 -left-1 bg-indigo-600 text-white text-[10px] px-2 py-0.5 rounded shadow font-bold no-print">
+                        PAGE ${pageNum + 1} / ${totalPages}
+                    </div>
+                    <div class="label-page" style="height: 280mm;">
+                        ${pageLabels.map((lbl) => {
+                            if (lbl.isPlaceholder) {
+                                return `
+                                    <div class="label-card" style="border: 2px dashed #cbd5e1 !important; opacity: 0.4;">
+                                        <div class="from-section" style="border-right: 2px dashed #cbd5e1 !important;">
+                                            <span class="section-title">FROM:</span>
+                                            <div class="font-bold text-sm text-slate-800">${escapeHtml(fromAddress.name)}</div>
+                                            <div class="text-xs text-slate-600 white-space: pre-line; mt-1">${escapeHtml(fromAddress.address)}</div>
+                                            <div class="font-bold text-xs mt-2 text-slate-800">Phone No: ${escapeHtml(fromAddress.phone)}</div>
+                                        </div>
+                                        <div class="to-section flex items-center justify-center text-slate-400 italic text-xs">
+                                            (Empty slot - add next address)
+                                        </div>
+                                    </div>
+                                `;
+                            } else {
+                                return `
+                                    <div class="label-card">
+                                        <div class="from-section">
+                                            <span class="section-title">FROM:</span>
+                                            <div class="font-bold text-sm text-slate-900">${escapeHtml(fromAddress.name)}</div>
+                                            <div class="text-xs text-slate-700 mt-1" style="white-space: pre-line; line-height: 1.3;">${escapeHtml(fromAddress.address)}</div>
+                                            <div class="font-bold text-xs mt-2 text-slate-900">Phone No: ${escapeHtml(fromAddress.phone)}</div>
+                                        </div>
+                                        <div class="to-section">
+                                            <span class="section-title">TO:</span>
+                                            <div class="font-bold text-sm text-slate-900 uppercase">${escapeHtml(lbl.name)}</div>
+                                            <div class="text-xs text-slate-700 mt-1" style="white-space: pre-line; line-height: 1.3;">${escapeHtml(lbl.address)}</div>
+                                            <div class="font-bold text-xs mt-2 pt-1 border-t border-dashed border-slate-400 text-slate-900">PHONE: ${escapeHtml(lbl.phone)}</div>
+                                        </div>
+                                    </div>
+                                `;
+                            }
+                        }).join('')}
+                    </div>
+                `;
+                previewContainer.appendChild(previewPage);
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
